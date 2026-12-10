@@ -1,0 +1,125 @@
+{
+	"name": "PL_Ingest_City",
+	"properties": {
+		"activities": [
+			{
+				"name": "ForEachMonth",
+				"type": "ForEach",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@pipeline().parameters.months",
+						"type": "Expression"
+					},
+					"batchCount": 4,
+					"activities": [
+						{
+							"name": "CopyMonth",
+							"type": "Copy",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "JsonSource",
+									"storeSettings": {
+										"type": "HttpReadSettings",
+										"requestMethod": "GET"
+									},
+									"formatSettings": {
+										"type": "JsonReadSettings"
+									}
+								},
+								"sink": {
+									"type": "JsonSink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings"
+									},
+									"formatSettings": {
+										"type": "JsonWriteSettings",
+										"filePattern": "arrayOfObjects"
+									}
+								},
+								"enableStaging": false
+							},
+							"inputs": [
+								{
+									"referenceName": "DS_PoliceAPI",
+									"type": "DatasetReference",
+									"parameters": {
+										"lat": {
+											"value": "@pipeline().parameters.lat",
+											"type": "Expression"
+										},
+										"lng": {
+											"value": "@pipeline().parameters.lng",
+											"type": "Expression"
+										},
+										"month": {
+											"value": "@item()",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "DS_Raw",
+									"type": "DatasetReference",
+									"parameters": {
+										"city": {
+											"value": "@pipeline().parameters.city",
+											"type": "Expression"
+										},
+										"month": {
+											"value": "@item()",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"parameters": {
+			"city": {
+				"type": "string"
+			},
+			"lat": {
+				"type": "string"
+			},
+			"lng": {
+				"type": "string"
+			},
+			"months": {
+				"type": "array",
+				"defaultValue": [
+					"2025-11",
+					"2025-12",
+					"2026-01",
+					"2026-02",
+					"2026-03",
+					"2026-04",
+					"2026-05",
+					"2026-06",
+					"2026-07",
+					"2026-08",
+					"2026-09",
+					"2026-10"
+				]
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-12-10T20:48:14Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

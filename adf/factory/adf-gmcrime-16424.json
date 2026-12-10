@@ -1,0 +1,16 @@
+{
+	"name": "adf-gmcrime-16424",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "uksouth",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "dd0260c5-a798-4e19-97c0-6379f2b45c59",
+		"tenantId": "ea355f01-e6dd-4fd6-8c8c-c8d0385d05ae"
+	}
+}

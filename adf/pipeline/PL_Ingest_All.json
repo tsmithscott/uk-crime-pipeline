@@ -1,0 +1,82 @@
+{
+	"name": "PL_Ingest_All",
+	"properties": {
+		"activities": [
+			{
+				"name": "ForEachCity",
+				"type": "ForEach",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@pipeline().parameters.cities",
+						"type": "Expression"
+					},
+					"batchCount": 2,
+					"activities": [
+						{
+							"name": "RunCity",
+							"type": "ExecutePipeline",
+							"dependsOn": [],
+							"policy": {
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"pipeline": {
+									"referenceName": "PL_Ingest_City",
+									"type": "PipelineReference"
+								},
+								"waitOnCompletion": true,
+								"parameters": {
+									"city": {
+										"value": "@item().city",
+										"type": "Expression"
+									},
+									"lat": {
+										"value": "@item().lat",
+										"type": "Expression"
+									},
+									"lng": {
+										"value": "@item().lng",
+										"type": "Expression"
+									}
+								}
+							}
+						}
+					]
+				}
+			}
+		],
+		"parameters": {
+			"cities": {
+				"type": "array",
+				"defaultValue": [
+					{
+						"city": "manchester",
+						"lat": "53.4808",
+						"lng": "-2.2426"
+					},
+					{
+						"city": "leeds",
+						"lat": "53.7997",
+						"lng": "-1.5492"
+					},
+					{
+						"city": "liverpool",
+						"lat": "53.4084",
+						"lng": "-2.9916"
+					},
+					{
+						"city": "sheffield",
+						"lat": "53.3811",
+						"lng": "-1.4701"
+					}
+				]
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-12-10T20:48:14Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

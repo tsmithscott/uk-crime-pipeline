@@ -1,0 +1,33 @@
+{
+	"name": "DS_PoliceAPI",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_PoliceAPI",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"lat": {
+				"type": "string"
+			},
+			"lng": {
+				"type": "string"
+			},
+			"month": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "Json",
+		"typeProperties": {
+			"location": {
+				"type": "HttpServerLocation",
+				"relativeUrl": {
+					"value": "@concat('crimes-street/all-crime?lat=', dataset().lat, '&lng=', dataset().lng, '&date=', dataset().month)",
+					"type": "Expression"
+				}
+			}
+		},
+		"schema": {}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}
