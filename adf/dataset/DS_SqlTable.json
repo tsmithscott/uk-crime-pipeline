@@ -1,0 +1,21 @@
+{
+	"name": "DS_SqlTable",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_AzureSql",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"table": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [],
+		"typeProperties": {
+			"schema": "dbo",
+			"table": "@dataset().table"
+		}
+	}
+}
