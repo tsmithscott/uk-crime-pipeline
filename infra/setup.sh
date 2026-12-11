@@ -38,5 +38,12 @@ az sql server firewall-rule create -g "$RG" -s "$SQLSRV" -n MyIP --start-ip-addr
 # Databricks (Premium; trial SKU not allowed on free-trial subs). Public IP on to avoid a NAT gateway cost.
 az databricks workspace create -n "$DBW" -g "$RG" -l "$LOC" --sku premium --enable-no-public-ip false -o table
 
+# Databricks access connector (managed identity) with data access to the lake only.
+# Registered in Unity Catalog as credential cred_gmcrime, with external locations loc_raw and loc_curated.
+az databricks access-connector create -n ac-gmcrime -g "$RG" -l "$LOC" --identity-type SystemAssigned -o table
+AC_MI=$(az databricks access-connector show -n ac-gmcrime -g "$RG" --query identity.principalId -o tsv)
+az role assignment create --assignee-object-id "$AC_MI" --assignee-principal-type ServicePrincipal \
+  --role "Storage Blob Data Contributor" --scope "$ST_ID" -o table
+
 # Teardown when finished:
 # az group delete -n "$RG" --yes --no-wait
