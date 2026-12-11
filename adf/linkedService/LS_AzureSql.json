@@ -1,0 +1,14 @@
+{
+	"name": "LS_AzureSql",
+	"properties": {
+		"annotations": [],
+		"type": "AzureSqlDatabase",
+		"typeProperties": {
+			"server": "sql-gmcrime-11975.database.windows.net",
+			"database": "sqldb-gmcrime",
+			"encrypt": "mandatory",
+			"trustServerCertificate": false,
+			"authenticationType": "SystemAssignedManagedIdentity"
+		}
+	}
+}
