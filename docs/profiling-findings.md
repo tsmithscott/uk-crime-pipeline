@@ -29,3 +29,11 @@ Dataset: data.police.uk street-level crime, 1-mile radius of 4 city centres, Nov
 - **Top category per city** (Q4, ROW_NUMBER): Violent Crime in all four (Leeds 4,928; Liverpool 5,252; Sheffield 4,286; Manchester 40 of 58 = 69%, small n).
 - **Totals by city** (12 months): Liverpool 18,620; Leeds 17,884; Sheffield 14,335; Manchester 58. All cities: 50,897.
 - **Star schema / reconciliation** (Q0): fact_crime 50,897; dim_location 1,692; dim_category 14; dim_outcome 16; dim_month 12. SQL counts match curated/gold exactly; fact count = silver count (no rows lost in joins).
+
+## MongoDB results
+- Loaded 50,897 documents into `uk_crime.crimes` via idempotent upserts; indexes `location_2dsphere` and `city_1_month_1_category_1`.
+- **Cross-store reconciliation:** per-city totals in MongoDB match Azure SQL exactly (Liverpool 18,620; Leeds 17,884; Sheffield 14,335; Manchester 58).
+- **Top 3 per city:** Leeds violent 4,928 / shoplifting 3,479 / other theft 1,496; Liverpool violent 5,252 / **drugs 3,443** / shoplifting 2,246; Sheffield violent 4,286 / ASB 2,281 / shoplifting 2,073. Liverpool is the only city with drugs in its top 3.
+- **Geo query ($geoNear):** 2,896 crimes within 250 m of Leeds Corn Exchange over 12 months (~16% of the Leeds sample); violent crime 993, shoplifting 413, drugs 285.
+- **Flexible schema:** 5,404 documents have no `persistent_id` field, all anti-social-behaviour (matches the SQL finding).
+- **Index use:** `explain()` on a city + month filter shows IXSCAN on the compound index (no collection scan).

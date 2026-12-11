@@ -74,3 +74,18 @@ for name, df in {"dim_category": dim_category, "dim_outcome": dim_outcome, "dim_
                  "dim_location": dim_location, "fact_crime": fact_crime}.items():
     df.write.mode("overwrite").parquet(GOLD + name)
     print(f"{name}: {df.count()} rows")
+
+# COMMAND ----------
+
+# Denormalised documents for MongoDB: one self-contained JSON document per crime
+docs = (spark.read.parquet(CURATED + "silver/crimes")
+    .select(
+        F.col("crime_id").alias("_id"),                       # Mongo's primary key
+        "persistent_id", "city", "category", "outcome", "street_name",
+        F.date_format("month_start", "yyyy-MM").alias("month"),
+        F.date_format("outcome_month", "yyyy-MM").alias("outcome_month"),
+        F.struct(F.lit("Point").alias("type"),                # GeoJSON point: Mongo's geo format
+                 F.array("lng", "lat").alias("coordinates")).alias("location")))   # GeoJSON is [lng, lat]
+
+docs.coalesce(1).write.mode("overwrite").json(CURATED + "export/crime_docs")   # coalesce(1) = one file
+print(docs.count(), "documents")
