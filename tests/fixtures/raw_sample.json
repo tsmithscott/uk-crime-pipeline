@@ -1,0 +1,22 @@
+[
+  {"id": 1, "persistent_id": "abc1", "city": "leeds", "month": "2026-10", "category": "violent-crime",
+   "location_type": "Force", "context": "",
+   "location": {"latitude": "53.7962", "longitude": "-1.5418", "street": {"id": 100, "name": "On or near Duncan Street"}},
+   "outcome_status": {"category": "Unable to prosecute suspect", "date": "2026-11"}},
+  {"id": 1, "persistent_id": "abc1", "city": "leeds", "month": "2026-10", "category": "violent-crime",
+   "location_type": "Force", "context": "",
+   "location": {"latitude": "53.7962", "longitude": "-1.5418", "street": {"id": 100, "name": "On or near Duncan Street"}},
+   "outcome_status": {"category": "Unable to prosecute suspect", "date": "2026-11"}},
+  {"id": 2, "persistent_id": "", "city": "leeds", "month": "2026-10", "category": "anti-social-behaviour",
+   "location_type": "Force", "context": "",
+   "location": {"latitude": "53.7970", "longitude": "-1.5400", "street": {"id": 100, "name": "On or near Duncan Street"}},
+   "outcome_status": null},
+  {"id": 3, "persistent_id": "def3", "city": "sheffield", "month": "2026-09", "category": "shoplifting",
+   "location_type": "Force", "context": "",
+   "location": {"latitude": "53.3811", "longitude": "-1.4701", "street": {"id": 200, "name": "On or near Supermarket"}},
+   "outcome_status": null},
+  {"id": 4, "persistent_id": "ghi4", "city": "liverpool", "month": "2026-09", "category": "drugs",
+   "location_type": "Force", "context": "",
+   "location": {"latitude": "53.4084", "longitude": "-2.9916", "street": {"id": 300, "name": "On or near Bold Street"}},
+   "outcome_status": {"category": "Investigation complete; no suspect identified", "date": "2026-09"}}
+]
