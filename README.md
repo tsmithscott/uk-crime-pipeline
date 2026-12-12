@@ -8,20 +8,20 @@ As well as moving the data, I wanted to practise data profiling, data quality ch
 
 ```mermaid
 flowchart LR
-    API[data.police.uk API] -->|ADF copy, 4 cities x 12 months| RAW[(ADLS Gen2<br/>raw / bronze<br/>JSON)]
-    RAW -->|Databricks PySpark<br/>clean + DQ checks| SILVER[(curated/silver<br/>Parquet)]
-    SILVER -->|star schema| GOLD[(curated/gold<br/>Parquet)]
-    GOLD -->|ADF copy| SQL[(Azure SQL DB)]
-    SILVER -->|GeoJSON export| DOCS[(curated/export<br/>JSON)]
-    DOCS -->|pymongo upsert| MONGO[(MongoDB Atlas)]
+    API["data.police.uk API"] -->|"ADF ingest"| RAW[("Bronze: raw JSON")]
+    RAW -->|"PySpark clean + DQ checks"| SILVER[("Silver: cleaned Parquet")]
+    SILVER -->|"PySpark star schema"| GOLD[("Gold: star schema Parquet")]
+    GOLD -->|"ADF copy"| SQL[("Azure SQL Database")]
+    SILVER -->|"PySpark GeoJSON export"| DOCS[("Export: JSON documents")]
+    DOCS -->|"pymongo upsert"| MONGO[("MongoDB Atlas")]
 ```
 
 | Stage | Tool | Where |
 |---|---|---|
-| Ingest | Azure Data Factory: parent pipeline loops cities, child pipeline loops months, writes raw JSON | `adf/pipeline/PL_Ingest_*.json` |
+| Ingest | Azure Data Factory: `PL_Ingest_All` loops over the 4 cities and runs `PL_Ingest_City` for each one, which loops over the 12 months and copies each month's API response into the lake | `adf/pipeline/PL_Ingest_All.json`, `PL_Ingest_City.json` |
 | Clean (silver) | Databricks notebook, PySpark | `notebooks/02_transform.py`, `src/transforms.py` |
 | Model (gold) | PySpark star schema (4 dimensions, 1 fact) | `src/transforms.py` |
-| Serve (relational) | ADF copy into Azure SQL, analytical T-SQL | `adf/pipeline/PL_Load_SQL.json`, `sql/` |
+| Serve (relational) | ADF `PL_Load_SQL` clears the tables, then copies each gold table into Azure SQL (dimensions first, fact last); analytical T-SQL | `adf/pipeline/PL_Load_SQL.json`, `sql/` |
 | Serve (document) | Databricks export, pymongo load, aggregation pipelines | `mongo/` |
 | Test | pytest + local PySpark, GitHub Actions | `tests/`, `.github/workflows/` |
 | Infrastructure | Azure CLI | `infra/setup.sh` |
@@ -49,24 +49,42 @@ I used Hive-style `key=value` folder names so that Spark reads `city` and `month
 
 ```mermaid
 erDiagram
-    fact_crime }o--|| dim_category : category_key
-    fact_crime }o--|| dim_outcome : outcome_key
-    fact_crime }o--|| dim_month : month_key
-    fact_crime }o--|| dim_location : location_key
+    dim_category ||--o{ fact_crime : "category_key"
+    dim_outcome ||--o{ fact_crime : "outcome_key"
+    dim_month ||--o{ fact_crime : "month_key"
+    dim_location ||--o{ fact_crime : "location_key"
     fact_crime {
-        bigint crime_id PK
-        string persistent_id
-        int month_key FK
-        int category_key FK
-        bigint location_key FK
-        int outcome_key FK
-        float lat
-        float lng
+        BIGINT crime_id PK
+        CHAR persistent_id
+        INT month_key FK
+        INT category_key FK
+        BIGINT location_key FK
+        INT outcome_key FK
+        FLOAT lat
+        FLOAT lng
     }
-    dim_month { int month_key PK "e.g. 202610" }
-    dim_category { int category_key PK }
-    dim_outcome { int outcome_key PK }
-    dim_location { bigint location_key PK }
+    dim_category {
+        INT category_key PK
+        NVARCHAR category
+        NVARCHAR category_name
+    }
+    dim_outcome {
+        INT outcome_key PK
+        NVARCHAR outcome
+    }
+    dim_month {
+        INT month_key PK
+        DATE month_start
+        INT year
+        NVARCHAR month_name
+    }
+    dim_location {
+        BIGINT location_key PK
+        NVARCHAR street_name
+        NVARCHAR city
+        FLOAT lat
+        FLOAT lng
+    }
 ```
 
 DDL with primary and foreign keys and indexes: [`sql/schema.sql`](sql/schema.sql).
@@ -108,7 +126,7 @@ From [`sql/queries.sql`](sql/queries.sql) and [`mongo/queries.py`](mongo/queries
 
 - **Violent crime is the top category in every city**, making up 28.5% of all crimes. Shoplifting is second overall, which makes sense as the sample covers city-centre shopping areas.
 - Liverpool is the only city with **drugs** in its top three (3,443).
-- Every city with data had a **spike in March 2026** compared with February.
+- Leeds, Liverpool and Sheffield all had a **spike in March 2026** compared with February.
 - There were **2,896 crimes within 250 m of Leeds Corn Exchange** over the year (MongoDB `$geoNear` query using a 2dsphere index).
 
 **A bug I found:** my first month-on-month query used `LAG` to compare each month with the one before. For Manchester it compared October with August, because September had no rows. The query didn't error, it just gave the wrong answer. I fixed it by building a full city × month grid (`CROSS JOIN`, then `LEFT JOIN` the counts) so that missing months show as 0.
@@ -117,9 +135,9 @@ From [`sql/queries.sql`](sql/queries.sql) and [`mongo/queries.py`](mongo/queries
 
 | | Azure SQL (star schema) | MongoDB (documents) |
 |---|---|---|
-| Shape | Normalised fact + dimensions, enforced keys | One self-contained document per crime |
+| Shape | Fact table + dimension tables, enforced keys | One self-contained document per crime |
 | Good at | Joins, aggregations, BI tools, integrity | Flexible fields, geospatial queries, fast reads of a whole record |
-| Here | Monthly trends, outcome rates, reconciliation | `$geoNear` radius search; ASB documents simply omit fields they don't have |
+| Used for in this project | Monthly trends, outcome rates, reconciliation | `$geoNear` radius search; ASB documents simply omit fields they don't have |
 
 ## Testing
 
@@ -142,7 +160,7 @@ There are 11 tests that use a small 5-row sample. I made the sample include the 
 
 ## Cost and teardown
 
-I used free tiers throughout: Azure free account credit with a £5 budget alert, the Azure SQL free offer (which pauses when it reaches its monthly limit), Databricks serverless compute (which shuts itself down), and MongoDB Atlas M0. All the Azure resources are in one resource group, so they can be deleted with one command:
+I used free tiers throughout: Azure free account credit, the Azure SQL free offer (which pauses when it reaches its monthly limit), Databricks serverless compute (which shuts itself down), and MongoDB Atlas M0. All the Azure resources are in one resource group, so they can be deleted with one command:
 
 ```
 az group delete -n rg-gmcrime --yes
